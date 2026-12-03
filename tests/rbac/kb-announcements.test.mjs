@@ -42,9 +42,9 @@ const NON_ADMIN = NAMES.filter((name) => name !== 'ADMIN');
 describe('KB and announcements: drawer rows (ADMIN only)', () => {
   // G7: Approvals is on every drawer now (tests/rbac/approvals-visibility.test.mjs); it never brings KB or
   // Announcements back. G8: ADMIN's Audit log row sits after Announcements (tests/rbac/audit-log.test.mjs), and
-  // Analytics directly below it (2026-11-26, tests/rbac/analytics.test.mjs).
+  // nothing below it but Settings (Analytics, 2026-11-26, was removed on 2026-12-03).
   const EVERYONE = ['approvals', 'tasks', 'catalog', 'settings'];
-  const ADMIN = ['approvals', 'tasks', 'knowledge', 'catalog', 'announcements', 'auditLog', 'analytics', 'settings'];
+  const ADMIN = ['approvals', 'tasks', 'knowledge', 'catalog', 'announcements', 'auditLog', 'settings'];
 
   forEachPersona(
     'drawer rows',
@@ -82,7 +82,7 @@ describe('KB and announcements: drawer rows (ADMIN only)', () => {
 /** DrawerContent's DRAWER_ROWS: each row's route (pinned by the source test above and by service-catalog.test.mjs). */
 const ROW_ROUTE = {
   approvals: 'Approvals', tasks: 'Tasks', knowledge: 'Knowledge', catalog: 'Catalog', announcements: 'Announcements',
-  auditLog: 'AuditLog', analytics: 'Analytics', settings: 'Profile',
+  auditLog: 'AuditLog', settings: 'Profile',
 };
 
 /** The App drawer exactly as AppDrawer.tsx configures it, for this role's registered routes. */
@@ -116,7 +116,7 @@ describe('KB and announcements: the routes exist for ADMIN only', () => {
       AGENT: ALL,
       TRIAGE_AGENT: ALL,
       L2_MANAGER: ALL,
-      ADMIN: ['MainTabs', 'Approvals', 'Tasks', 'Knowledge', 'Catalog', 'Announcements', 'AuditLog', 'Analytics', 'Profile'],
+      ADMIN: ['MainTabs', 'Approvals', 'Tasks', 'Knowledge', 'Catalog', 'Announcements', 'AuditLog', 'Profile'],
     },
     (p) => drawerRoutes(p.role),
   );

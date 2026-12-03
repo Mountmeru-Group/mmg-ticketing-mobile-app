@@ -278,6 +278,11 @@ export function peopleRowLabel(
   return `Requested by ${formatDisplayName(requesterName) || 'unknown requester'}, ${technician ? `technician ${technician}` : 'unassigned'}`;
 }
 
+/** A whole count with thousands separators: 1631 → "1,631". The audit log's entry count and its People tab. */
+export function formatCount(n: number): string {
+  return String(Math.trunc(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+
 /** Two-letter initials for the drawer avatar. */
 export function initials(name: string | null | undefined): string {
   const clean = formatDisplayName(name).trim();

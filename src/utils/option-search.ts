@@ -4,9 +4,9 @@
 //   action …: 10 at most) never has one; the lists that come from the Service Desk and grow (categories, groups,
 //   countries, a service form's selects) get one as soon as they pass it.
 // - Case-insensitive, the query trimmed, and it matches anywhere in the text, not just at the start.
-// - 2026-11-27: the rule takes SEVERAL texts per item (filterByText), so Analytics' people search can match a name OR an
-//   email with this same rule instead of a second matcher. filterOptionsByLabel is the rule on one text, the label,
-//   and behaves exactly as before.
+// - 2026-11-27: the rule takes SEVERAL texts per item (filterByText), so a list can match a name OR an email with this
+//   same rule instead of a second matcher. filterOptionsByLabel is the rule on one text, the label, and behaves exactly
+//   as before.
 
 /**
  * A sheet shows about ten rows on a typical phone (70 % of an 800 dp screen, 48 dp rows): a list longer than that has

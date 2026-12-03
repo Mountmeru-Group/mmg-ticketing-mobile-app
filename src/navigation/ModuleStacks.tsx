@@ -1,11 +1,10 @@
 // Drawer modules that need their own stack (08 §3.2).
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
-import { AnalyticsPersonScreen } from '@/screens/analytics/AnalyticsPersonScreen';
-import { AnalyticsScreen } from '@/screens/analytics/AnalyticsScreen';
-import { AnalyticsUsersScreen } from '@/screens/analytics/AnalyticsUsersScreen';
 import { ApprovalDetailScreen } from '@/screens/approvals/ApprovalDetailScreen';
 import { ApprovalsInboxScreen } from '@/screens/approvals/ApprovalsInboxScreen';
+import { AuditLogScreen } from '@/screens/audit/AuditLogScreen';
+import { AuditPersonScreen } from '@/screens/audit/AuditPersonScreen';
 import { ServiceCatalogScreen } from '@/screens/catalog/ServiceCatalogScreen';
 import { ServiceRequestDetailScreen } from '@/screens/catalog/ServiceRequestDetailScreen';
 import { ServiceRequestFormScreen } from '@/screens/catalog/ServiceRequestFormScreen';
@@ -15,7 +14,7 @@ import { TaskDetailScreen } from '@/screens/tasks/TaskDetailScreen';
 import { TaskEditorScreen } from '@/screens/tasks/TaskEditorScreen';
 import { TaskListScreen } from '@/screens/tasks/TaskListScreen';
 import type {
-  AnalyticsStackParamList, ApprovalsStackParamList, CatalogStackParamList, KnowledgeStackParamList, TasksStackParamList,
+  ApprovalsStackParamList, AuditStackParamList, CatalogStackParamList, KnowledgeStackParamList, TasksStackParamList,
 } from '@/types';
 
 // freezeOnBlur (Phase P2): a screen that is not on show stops re-rendering until it is shown again.
@@ -82,19 +81,18 @@ export function CatalogStack() {
   );
 }
 
-const Analytics = createNativeStackNavigator<AnalyticsStackParamList>();
+const Audit = createNativeStackNavigator<AuditStackParamList>();
 
 /**
- * Analytics (2026-11-26), ADMIN only: overview → who is using Setu → one person. The whole stack is one drawer route,
- * registered for ADMIN alone (drawerRoutes), so for anyone else none of the three screens exists.
+ * M20 Audit log (G8), ADMIN only: the log (its Entries and People tabs) → one person's activity (2026-12-03). The whole
+ * stack is one drawer route, registered for ADMIN alone (drawerRoutes), so for anyone else neither screen exists.
  */
-export function AnalyticsStack() {
+export function AuditStack() {
   return (
-    <Analytics.Navigator initialRouteName="AnalyticsOverview" screenOptions={SCREEN_OPTIONS}>
-      <Analytics.Screen name="AnalyticsOverview" component={AnalyticsScreen} />
-      <Analytics.Screen name="AnalyticsUsers" component={AnalyticsUsersScreen} />
+    <Audit.Navigator initialRouteName="AuditLogHome" screenOptions={SCREEN_OPTIONS}>
+      <Audit.Screen name="AuditLogHome" component={AuditLogScreen} />
       {/* One screen per person (getId, docs/PERFORMANCE.md §9.7): another person never reuses this one's screen. */}
-      <Analytics.Screen name="AnalyticsPerson" component={AnalyticsPersonScreen} getId={({ params }) => params.userId} />
-    </Analytics.Navigator>
+      <Audit.Screen name="AuditPerson" component={AuditPersonScreen} getId={({ params }) => params.person.id} />
+    </Audit.Navigator>
   );
 }

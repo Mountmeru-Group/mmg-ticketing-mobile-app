@@ -1,6 +1,7 @@
-// One audit entry as a card: the audit log's renderer (M20, G8), shared since 2026-11-26 with the Analytics person
-// screen, whose timeline is the audit log filtered to one person (docs/ANALYTICS-BACKEND.md §4c). One renderer, so an
-// action reads the same in both places: the same pill (label, icon, tone), the same ticket link, the same Details lines.
+// One audit entry as a card: the audit log's renderer (M20, G8), shared with one person's activity
+// (screens/audit/AuditPersonScreen.tsx, 2026-12-03), whose timeline is the audit log filtered to that person. One
+// renderer, so an action reads the same in both places: the same pill (label, icon, tone), the same ticket link, the
+// same Details lines.
 // - The action as a pill: utils/audit-log.ts auditActionLabel (the audit log's labels), an icon per action, and the
 //   action's tone (theme/colors.ts auditAction). An action the app does not know (a newer server; a sign-in, if the
 //   Service Desk logs one) is shown in words with a neutral pill, never dropped.

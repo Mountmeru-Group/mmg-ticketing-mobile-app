@@ -596,7 +596,10 @@ export interface AuditLogQuery {
   actorId?: UUID;                               // in the source, not in the written contract
 }
 
-// ── Analytics (ANL-1..4) — NOT YET DEPLOYED (2026-11-26) ─────
+// ── Analytics (ANL-1..4) — NOT YET DEPLOYED (2026-11-26); REMOVED from the app 2026-12-03 ─────
+// REMOVED 2026-12-03 (Ronit's written brief): the Analytics screens are not shipping, and src/types/analytics.ts, the
+// copy of the block below, was deleted with them. Kept here as the shapes the app asked for (01 §10.7). Re-copy it only
+// with a new brief.
 // Source: docs/ANALYTICS-BACKEND.md ("18 — Analytics Dashboard: Backend Specification", 2026-11-19), the shapes the app
 // asked the backend team for. Nothing here is deployed or in the web source. The spec makes EVERY field optional ("the
 // app renders what arrives and skips what doesn't", §4a), so every field below is optional; the app reads what is there.

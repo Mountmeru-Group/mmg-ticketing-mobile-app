@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 import { AUDIT_ACTIONS, AUDIT_DATE_PRESETS, AUDIT_ENTITY_TYPES } from '../../src/utils/audit-log.ts';
 import {
-  OPTION_SEARCH_THRESHOLD, filterOptionsByLabel, isSearchableList, noOptionMatchText, optionSearchAnnouncement,
+  OPTION_SEARCH_THRESHOLD, filterByText, filterOptionsByLabel, isSearchableList, noOptionMatchText, optionSearchAnnouncement,
 } from '../../src/utils/option-search.ts';
 import { CLOSURE_CODE_OPTIONS, STATUS_TRANSITIONS } from '../../src/utils/ticket-rules.ts';
 import { CLOSURE_CODES, TICKET_IMPACTS, TICKET_PRIORITIES, TICKET_URGENCIES } from '../../src/types/enums.ts';
@@ -80,6 +80,27 @@ describe('the search rule (utils/option-search.ts)', () => {
     };
     for (const [list, count] of Object.entries(fixed)) assert.equal(isSearchableList(count), false, `${list}: ${count}`);
     assert.equal(CLOSURE_CODES.length, 6);
+  });
+
+  // Moved here from tests/rbac/analytics.test.mjs on 2026-12-03, when the Analytics screens were removed: filterByText is
+  // the shared rule, kept, and these are its tests.
+  test('filterByText: any of the texts, anywhere, any case, trimmed; a missing text matches nothing; blank keeps all', () => {
+    const items = [{ a: 'Grace Banda', b: 'grace.banda@example.test' }, { a: 'Juma', b: undefined }, { a: null, b: 'ops@example.test' }];
+    const texts = (i) => [i.a, i.b];
+    assert.deepEqual(filterByText(items, 'BANDA', texts), [items[0]]);
+    assert.deepEqual(filterByText(items, ' ops@ ', texts), [items[2]]);
+    assert.deepEqual(filterByText(items, 'um', texts), [items[1]]);
+    assert.deepEqual(filterByText(items, 'undefined', texts), []);
+    assert.equal(filterByText(items, '  ', texts), items);
+  });
+
+  test('the dropdowns\' rule is the same function on one text: nothing about their search changed', () => {
+    const options = [{ label: 'Network' }, { label: 'ERP - Finance' }];
+    assert.deepEqual(filterOptionsByLabel(options, ' NET '), [options[0]]);
+    assert.equal(filterOptionsByLabel(options, ''), options);
+    const src = read('src/utils/option-search.ts');
+    assert.match(src, /return filterByText\(options, query, optionLabel\);/);
+    assert.equal(src.match(/toLocaleLowerCase\(\)\.includes/g)?.length, 1, 'one matcher in the file');
   });
 });
 

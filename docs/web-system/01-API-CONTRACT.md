@@ -10,6 +10,7 @@
 > - **2026-11-17 (Ronit's written brief):** SVW-1..4, the saved views, added from the source at `7df97c8` (§10.6; full contract with sources: `16-SAVED-VIEWS.md`). TKT-1's Status filter (several values) added to the mobile filters.
 > - **2026-11-26 (Ronit's written brief):** ANL-1..4, the Analytics endpoints, added as **⛔ NOT YET DEPLOYED** from `docs/ANALYTICS-BACKEND.md` ("18", the spec the app sent the backend team), not from source: none exists yet (§10.7).
 > - **2026-11-27 (Ronit's written decision):** ANL-2 has no `search` parameter and **will not gain one**. Analytics screen two searches **on the phone**, over every page it loads first (§10.7, ANL-2). No parameter was added; none is sent.
+> - **2026-12-03 (Ronit's written brief):** the **Analytics screens are removed from the app** (§10.7 is kept as the record of what was asked for, marked REMOVED). In their place, AUD-1 also serves the audit log's **People** tab and **one person's activity**, which asks AUD-1 for `actorId` (§10.5). No new endpoint, parameter or field.
 > - **2026-11-18 (Ronit's written brief):** TKT-1's `priority`, `categoryId`, `assignedToId` and `teamId` take several values as ONE comma-separated parameter. **Read from a live URL, not from source:** Ronit copied it from the UAT portal. The clone's controller (`7df97c8`, and all 16 refs) still reads each as one value, so the deployed server differs from the source, as with AUD-1 (§10.5) and NTF-5/6.
 >
 > **Auth status:** every endpoint below except §1's public ones needs `Authorization: Bearer <token>`. **No way to obtain a token exists yet** (`02-AUTH.md`).
@@ -64,7 +65,7 @@ Every error body is JSON `{ "error": string }`, with these exceptions noted belo
 | **(b) Hand-rolled** | `?page=&limit=`, **limit uncapped** | `{ data: T[], total, page, limit }` | APR (list), SCR-4 |
 | **(c) Ticket activity** | `?page=&pageSize=` (default 50, max 100) | `{ items, auditTotal, page, pageSize, auditPages }` | TKT-7 |
 | **(d) Plain array** | none | `T[]` | comments, attachments, tasks, categories, teams, users/search, … |
-| **(e) Analytics** (⛔ not deployed, §10.7) | `?page=&limit=` (cap 100) | ANL-2 `{ page, limit, total, rows }`; ANL-3 read as (a). Every key optional: missing counters fall back to what was asked, a missing `total` to "a full page means maybe more" (`normaliseLoosePage`) | ANL-2, ANL-3 |
+| ~~**(e) Analytics**~~ (**REMOVED from the app 2026-12-03**, §10.7) | `?page=&limit=` (cap 100) | ANL-2 `{ page, limit, total, rows }`; ANL-3 read as (a). The app's reader for it (`normaliseLoosePage`) was deleted with the Analytics screens; the adapter handles (a)–(c) again | none in the app |
 
 **Rules**
 - `page=abc` or `limit=abc` gives `NaN`, which crashes Prisma and returns **500**. Always send integers.
@@ -1239,6 +1240,31 @@ Out of scope until G8 (Appendix A). Evidence for the G8 build, and what the web 
     - **Entity type** → `entityType`; **Person** → `actorId` (USR-3 picker).
   - `ipAddress` is never displayed.
   - Tests: `tests/rbac/audit-log.test.mjs` (every param, the path fallback, the unknown-number check).
+- **Mobile, 2026-12-03 (Ronit's brief; the Analytics screens removed): the People tab and one person's activity.** Two
+  views from AUD-1 alone; no new endpoint, param or field.
+  - **What AUD-1 can say, re-read at `7df97c8` for this brief:**
+    - **per-person filter:** yes, `actorId`, an exact match (`auditLog.controller.ts:7`, `:37`), indexed
+      (`schema.prisma:591`). In the source since G8 (`docs/G8-WEB-AUDIT.md` §2); **not** in the backend team's written
+      list of 2026-11-05;
+    - **who:** every entry carries the `actorId` column and `actor { id, displayName, email }` (`:58`). Both are null for
+      the auto-close job (`jobs/autoCloseResolved.job.ts:33`, no `actorId`) and for a deleted user (`onDelete: SetNull`);
+    - **what:** ticket, comment and attachment actions only (`AuditAction`, `schema.prisma:71-81`). **No sign-ins:** the
+      auth module writes no audit entry. Nor devices or installs.
+  - **Live observation of `actorId`: none recorded.** Nobody has confirmed on UAT or Production that the deployed server
+    honours it; the clone has been behind the deployed server three times (the path above, push, TKT-1 multi-select).
+  - **People tab** (on the log's screen, beside Entries): the entries the log holds (this section's query, 50 a page,
+    500 at most), grouped by `actorId` on the phone. A line at the top always says how many entries it comes from
+    ("From the last N log entries. Someone who has done nothing recently will not appear."). It requests nothing of its
+    own; a button asks for the log's next page and says how many entries.
+  - **One person** (tapped on the People tab): AUD-1 with `actorId=<their id>` **plus the log's other filters as they
+    were**, paginated as the log is (`src/utils/audit-people.ts` `auditPersonFilters`). **Checked:** if any entry that
+    comes back is by someone else (or by no one), the server ignored `actorId`; the screen then keeps only that person's
+    entries among those held, loads no more pages, and says under its counts that they were counted on the phone and
+    are not the person's full history (`auditActorFilterIgnored`, the same pattern as the unknown ticket number).
+  - **Counts:** Actions = AUD-1's `total` for the person's request (their entries under the filters); Days active =
+    distinct days on the phone's calendar among the entries held (a line says so while more pages are left). Filtered
+    on the phone: both count what is held.
+  - Tests: `tests/rbac/audit-people.test.mjs`.
 - **Source:** `app.ts:30, :137`; `modules/auditLog/auditLog.router.ts:8`; `auditLog.controller.ts:5-67`; `utils/pagination.ts:16-44`; `schema.prisma:558-577` (all at `7df97c8`).
 
 ### 10.6 Saved views (`/api/v1/saved-views`, `app.ts:160`): 2026-11-17
@@ -1280,7 +1306,16 @@ Out of scope until 2026-11-17 (Appendix A). Since then the app's "Saved filters"
 - **200:** `{ "message": "View deleted" }`. 404 and 403 as SVW-3 (`:65-71`).
 - **Mobile:** after a confirmation. A 404 counts as already deleted: the view leaves the list.
 
-### 10.7 Analytics (`/api/v1/analytics`): ⛔ NOT YET DEPLOYED (2026-11-26)
+### 10.7 Analytics (`/api/v1/analytics`): ⛔ NOT YET DEPLOYED (2026-11-26) — app side REMOVED 2026-12-03
+
+> **REMOVED from the app on 2026-12-03 (Ronit's written brief):** the Analytics screens are not shipping, so every app
+> file that only served them was deleted: the three screens, `src/hooks/useAnalytics.ts`, `src/api/analytics.api.ts`,
+> `src/utils/analytics.ts`, the Analytics types in `src/types`, `canViewAnalytics`, the drawer row and route, the
+> `['analytics', …]` query keys, the analytics colours and period, pagination shape (e) and
+> `tests/rbac/analytics.test.mjs`. **No ANL request exists in the app.** This section is kept, unchanged below, as the
+> record of what the app asked for: the spec (`docs/ANALYTICS-BACKEND.md`) is still with the backend team and still
+> wanted. What replaced the screens, from AUD-1 alone: §10.5, "the People tab and one person's activity". Bringing any
+> ANL endpoint back into the app means a new brief and re-checking this section first.
 
 > **NOT YET DEPLOYED. Not in the web source either.** Source: **`docs/ANALYTICS-BACKEND.md`**, titled "18 — Analytics
 > Dashboard: Backend Specification" (Ronit to the backend team, 2026-11-19). Ronit's brief of 2026-11-26 named it
@@ -1417,8 +1452,8 @@ These routes exist but the mobile app **must not call them**. Adding any of them
 **64 documented endpoints:** 33 MVP and 31 Phase 2 (APR-4 added in G3, AUD-1 in G8, SVW-1..4 on 2026-11-17). Also:
 - AUTH-P1, P2, P3 and P5 (§1.4), PENDING backend asks;
 - NTF-5 and NTF-6 (§9), confirmed in writing by the backend team on 2026-11-05 and in the source at `7df97c8`. They replace AUTH-P4.
-- ANL-1..4 (§10.7), **⛔ NOT YET DEPLOYED**: built against the app's own spec (`docs/ANALYTICS-BACKEND.md`), not counted
-  in the 64 until the backend ships and confirms them.
+- ANL-1..4 (§10.7), **⛔ NOT YET DEPLOYED**, and **removed from the app on 2026-12-03**: the app's own spec
+  (`docs/ANALYTICS-BACKEND.md`), not counted in the 64. Nothing in the app calls them.
 
 3 more are reference-only, do-not-call (§1.5). SCR-1..SCR-6 are used by the app since G4; their label stays P2, as for LKP-7 and APR-4.
 
@@ -1490,7 +1525,7 @@ These routes exist but the mobile app **must not call them**. Adding any of them
 | SVW-2 | POST | `/saved-views` `{ name, entityType, filters }` | any | 2026-11-17 |
 | SVW-3 | PUT | `/saved-views/:id` `{ name }` | owner | 2026-11-17 |
 | SVW-4 | DELETE | `/saved-views/:id` | owner | 2026-11-17 |
-| ANL-1 | GET | `/analytics/overview?range=` | ADMIN (asked for) | ⛔ NOT YET DEPLOYED (2026-11-26) |
-| ANL-2 | GET | `/analytics/users?range=&page=&limit=&sortBy=` | ADMIN (asked for) | ⛔ NOT YET DEPLOYED (2026-11-26) |
-| ANL-3 | GET | `/analytics/users/:id?range=&page=&limit=` | ADMIN (asked for) | ⛔ NOT YET DEPLOYED (2026-11-26) |
-| ANL-4 | GET | `/analytics/installs?range=` | ADMIN (asked for) | ⛔ NOT YET DEPLOYED (2026-11-26) |
+| ANL-1 | GET | `/analytics/overview?range=` | ADMIN (asked for) | ⛔ NOT YET DEPLOYED (2026-11-26); app side REMOVED 2026-12-03 |
+| ANL-2 | GET | `/analytics/users?range=&page=&limit=&sortBy=` | ADMIN (asked for) | ⛔ NOT YET DEPLOYED (2026-11-26); app side REMOVED 2026-12-03 |
+| ANL-3 | GET | `/analytics/users/:id?range=&page=&limit=` | ADMIN (asked for) | ⛔ NOT YET DEPLOYED (2026-11-26); app side REMOVED 2026-12-03 |
+| ANL-4 | GET | `/analytics/installs?range=` | ADMIN (asked for) | ⛔ NOT YET DEPLOYED (2026-11-26); app side REMOVED 2026-12-03 |

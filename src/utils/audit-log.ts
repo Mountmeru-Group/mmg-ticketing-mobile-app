@@ -223,13 +223,18 @@ export type AuditListRow =
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-function parseDate(value: unknown): Date | null {
+/** An entry's `createdAt` as a Date, or null when it is missing or unreadable. */
+export function auditDate(value: unknown): Date | null {
   if (typeof value !== 'string') return null;
   const d = new Date(value);
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
-function dayKey(d: Date): string {
+/**
+ * A day on the phone's calendar, `YYYY-MM-DD`: the day headings group by it, and the person screen counts "days active"
+ * with it (utils/audit-people.ts), so both mean the same local day.
+ */
+export function auditDayKey(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
@@ -237,14 +242,14 @@ function dayKey(d: Date): string {
 export function auditDayLabel(d: Date, now: Date = new Date()): string {
   const yesterday = new Date(now);
   yesterday.setDate(now.getDate() - 1);
-  if (dayKey(d) === dayKey(now)) return 'Today';
-  if (dayKey(d) === dayKey(yesterday)) return 'Yesterday';
+  if (auditDayKey(d) === auditDayKey(now)) return 'Today';
+  if (auditDayKey(d) === auditDayKey(yesterday)) return 'Yesterday';
   return `${WEEKDAYS[d.getDay()]} ${formatDate(d)}`;
 }
 
 /** "14:05", the phone's local time. */
 export function auditTime(value: unknown): string {
-  const d = parseDate(value);
+  const d = auditDate(value);
   return d ? `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` : '—';
 }
 
@@ -256,8 +261,8 @@ export function auditListRows(entries: readonly AuditLogEntry[], now: Date = new
   const rows: AuditListRow[] = [];
   let current: string | null = null;
   for (const entry of entries) {
-    const d = parseDate(entry.createdAt);
-    const key = d ? dayKey(d) : 'unknown';
+    const d = auditDate(entry.createdAt);
+    const key = d ? auditDayKey(d) : 'unknown';
     if (key !== current) {
       current = key;
       rows.push({ kind: 'day', key: `day:${key}:${rows.length}`, label: d ? auditDayLabel(d, now) : 'Date unknown' });
@@ -339,7 +344,7 @@ function valueText(key: string, value: unknown, names?: Rec): string {
       return typeof name === 'string' && name ? formatDisplayName(name) : `id ${value.slice(0, 8)}`;
     }
     if (key.endsWith('At')) {
-      const d = parseDate(value);
+      const d = auditDate(value);
       if (d) return `${formatDate(d)}, ${auditTime(value)}`;
     }
     // Enum fields in words ("WEB_FORM" → "Web Form"); free text as it is.

@@ -381,8 +381,8 @@ API call, query or permission changed. **Not run on a device:** there was no bui
 | Tab navigator (`tabBar`) | HomeTab, AlertsTab, TicketList | ☰ |
 | Tab navigator (`tabBar`) | TicketDetail, CreateTicket, TaskDetail, TicketLink | back |
 | Tab navigator (`tabBar`) | ReplyComposer, StatusClosure, AssignPicker, SubmitApproval, TaskEditor, TicketFilters (sheets) | ✕ |
-| Drawer (`screenLayout`) | ApprovalsInbox, TaskList, KnowledgeBase, ServiceCatalog, Announcements, AuditLog (G8), Profile | back (was ☰) |
-| Drawer (`screenLayout`) | ApprovalDetail, TaskDetail, KbArticle, ServiceRequestForm, ServiceRequestDetail | back |
+| Drawer (`screenLayout`) | ApprovalsInbox, TaskList, KnowledgeBase, ServiceCatalog, Announcements, AuditLog (G8; its first screen is AuditLogHome since 2026-12-03), Profile | back (was ☰) |
+| Drawer (`screenLayout`) | ApprovalDetail, TaskDetail, KbArticle, ServiceRequestForm, ServiceRequestDetail, AuditPerson (2026-12-03, §20) | back |
 | Drawer (`screenLayout`) | TaskEditor (sheet) | ✕ |
 
 - **Nothing can sit behind the bar.** It is laid out below each screen, not over it, so every screen's area ends at
@@ -1367,7 +1367,11 @@ wide tracking, pill):
   least 15, as for the audit and SLA colours). The word (PRODUCTION, UAT, IN USE, TESTING) carries the meaning (1.4.1).
 - `tests/environment/admin-switch.test.mjs` pins all four numbers.
 
-## 19. Analytics, ADMIN only (2026-11-26)
+## 19. Analytics, ADMIN only (2026-11-26) — REMOVED 2026-12-03
+
+> **REMOVED on 2026-12-03 (Ronit's written brief).** The Analytics screens are not shipping: their files, the drawer
+> row and route, and `colors.analytics` are deleted (`docs/RELEASE.md` §5h). This section is kept, unchanged below, as
+> the record of the design; nothing in it is in the app. What replaced it, built from the audit log alone: **§20**.
 
 Ronit's written brief of 2026-11-26. Built against `docs/ANALYTICS-BACKEND.md` ("18"), which the backend has **not
 deployed**. Not yet seen on a device: no build was made. Check on the next build (360 dp, 100 / 130 / 200 % text), once
@@ -1466,3 +1470,78 @@ on a server without the routes and once with them.
 | `bannerCaption` | gray-300 on gray-900 | 12.1:1 |
 | `bar` / `barTrack` | blue-600 on gray-100 (on the white card: 5.2:1) | 4.7:1 (non-text, ≥ 3:1) |
 | `mutedAvatar` | gray-600 initials on gray-100 | 6.9:1 |
+
+
+## 20. The audit log: People, and one person (2026-12-03, ADMIN only)
+
+Ronit's written brief of 2026-12-03, in place of §19. Built from AUD-1 alone (`01` §10.5): no new endpoint, field or
+permission. Not yet seen on a device: no build was made. Check on the next build (360 dp; 100, 130 and 200 % text).
+
+### 20.1 Where it is, and who sees it
+- **Two tabs, Entries | People,** at the top of the audit log's white filter bar, directly under the header. The
+  segmented control (S5, as ticket detail's tabs): 44 dp tabs on a gray-200 track; the active one white, 14 dp semibold
+  gray-900; the other 14 dp medium gray-700. **Entries** is the log exactly as §13 describes it.
+- The search field, the chips (Action, Dates, Entity type, Person) and the count line stay under the tabs and apply to
+  **both**. The People tab adds no filter: the **Dates** chip is its period (Any date, Today, Yesterday, Last 7 days,
+  Last 30 days, or days picked by hand). There is no second date control.
+- **ADMIN only**, as the log (`canViewAuditLog`; no new permission). The log and one person are the two screens of the
+  Audit stack, the drawer route registered for ADMIN alone. The drawer row always opens the log itself; back from a
+  person returns to the People tab as it was.
+
+### 20.2 The People tab
+- **The coverage line,** pinned under the filter bar, above the list. **Always shown, never dismissible.** A 16 dp info
+  icon (gray-500) and, in 12 dp gray-700: **"From the last 150 log entries. Someone who has done nothing recently will
+  not appear."** The number is the entries the log holds (its pages so far, 500 at most); "1 log entry" for one. A list
+  that looks complete and is not would be worse than no list.
+- **A row per person** (the standard card with press feedback, `mx-4 mb-2`, 12 dp vertical padding), most recent
+  activity first:
+  - 40 dp initials (the requester avatar's red on its pale tint, `PersonAvatar`);
+  - the name (16 dp semibold gray-900, one line);
+  - what they last did and when, **"Status Changed on #10482 · 2h ago"** (14 dp gray-700): the audit log's label, the
+    ticket when there is one;
+  - **"14 actions"** (12 dp gray-500): their entries among those held;
+  - an 18 dp chevron. TalkBack: "Grace Banda, Status Changed on #10482 · 2h ago, 14 actions", hint "Opens their
+    activity".
+- Entries with **no person** (the auto-close job, a deleted user) are in no row.
+- **Footer** (12 dp gray-500, centred): **"12 people in these entries"**; when some entries have no person, under it:
+  "3 entries with no person (automatic closes, or deleted users) are not counted."
+- **More entries: nothing loads by itself,** not even on scrolling. While the server has more, an outline button
+  (44 dp, gray-300 border, 14 dp semibold blue-700) says exactly what it asks for: **"Load the next 50 entries"**
+  (fewer when fewer are left). The coverage line's number then grows. Loading: a spinner and "Loading more…". A failed
+  page: "Couldn't load more entries." over "Tap to retry", in the button. Offline: "More entries can load when you
+  reconnect." At the 500 cap: "Showing the first 500 of N — search or filter to narrow". Pages the Entries tab loads as
+  it scrolls are counted here too.
+- **Empty:** the `empty` illustration and "No people in these entries", with why: every entry here was automatic or by
+  someone since deleted; or no entries match the filters ("Try fewer filters"); or there are no entries yet.
+
+### 20.3 One person
+- **ScreenHeader:** their name, back arrow.
+- **The header card** (S2):
+  - 56 dp initials, the name (18 dp semibold gray-900), **"Last active 2h ago"** (14 dp gray-500, from their newest
+    entry);
+  - what the counts cover (12 dp gray-500): the log's filters as their chips name them, **"Last 7 days"**, "Any date ·
+    Commented · #10482";
+  - **two tiles** side by side (gray-50, gray-100 border, 8 dp radius; label 12 dp gray-500, number 20 dp bold
+    gray-900): **Actions**, AUD-1's total of their entries under those filters, and **Days active**, the distinct days
+    on the phone's calendar among the entries held;
+  - **a line under the tiles** whenever they do not cover everything (16 dp info icon, 12 dp gray-700):
+    "Days active counts the 50 of their 184 entries loaded so far. Scroll down to load more." /
+    "Days active counts the first 500 of their 812 entries." / when the server did not filter by person:
+    "Counted on this phone, from the last 50 log entries: the Service Desk did not filter them by person. This is not
+    their full history."
+- **The timeline,** newest first, under the audit log's day headings. Each entry is **the audit log's own card** (§13,
+  `AuditEntryCard`), without the person's name, beside a rail: a 10 dp blue-600 dot (4.9:1 on the gray-50 canvas) and
+  a 2 dp slate-200 line (`colors.auditTimeline`). It loads 50 more as it scrolls (500 at most), with §13's footer;
+  when the server ignored the person filter, nothing more loads.
+- **Never shown:** sign-ins, logins, devices, installs, "has the app". The audit log records none of them, so there is
+  no placeholder, no zero and no dash for them.
+- **States:** "Nothing by them in these entries." when empty; loading, error and offline as §13.
+
+### 20.4 Colours (`colors.auditTimeline`, `src/theme/colors.ts`)
+
+| Token | Value | Contrast |
+|---|---|---|
+| `dot` | blue-600 on the gray-50 canvas | 4.9:1 (non-text, ≥ 3:1) |
+| `rail` | slate-200, the `border` grey | decoration |
+
+The avatar uses `colors.avatar.requester` (§14); nothing else is new.

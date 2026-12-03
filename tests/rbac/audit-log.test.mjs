@@ -50,12 +50,11 @@ describe('Audit log: the drawer row (ADMIN only)', () => {
   forEachPersona('canViewAuditLog', ONLY_ADMIN, (p) => canViewAuditLog(p.role));
   forEachPersona('drawer row shown', ONLY_ADMIN, (p) => drawerItems(p.role).includes('auditLog'));
 
-  test('ADMIN: after Announcements, before Analytics and Settings', () => {
+  test('ADMIN: after Announcements, directly before Settings', () => {
     const rows = drawerItems('ADMIN');
     assert.equal(rows.indexOf('auditLog'), rows.indexOf('announcements') + 1);
-    // 2026-11-26: Analytics sits directly below it (tests/rbac/analytics.test.mjs), then Settings.
-    assert.equal(rows.indexOf('analytics'), rows.indexOf('auditLog') + 1);
-    assert.equal(rows.indexOf('settings'), rows.indexOf('analytics') + 1);
+    // 2026-12-03: Analytics, which sat between them from 2026-11-26, is removed.
+    assert.equal(rows.indexOf('settings'), rows.indexOf('auditLog') + 1);
   });
 
   test('a role the app does not know gets neither the row nor the route', () => {
@@ -123,19 +122,22 @@ describe('Audit log: the route', () => {
     }
   });
 
-  test('AppDrawer.tsx registers the screen only through drawerRoutes(role)', () => {
+  test('AppDrawer.tsx registers the route only through drawerRoutes(role); since 2026-12-03 it is the Audit stack', () => {
     const src = read('src/navigation/AppDrawer.tsx');
-    assert.match(src, /\n {2}AuditLog: AuditLogScreen,\n/);
+    assert.match(src, /\n {2}AuditLog: AuditStack,\n/);
     assert.match(src, /\{drawerRoutes\(role\)\.map\(\(name\) => \(\s*<Drawer\.Screen key=\{name\} name=\{name\} component=\{DRAWER_SCREENS\[name\]\} \/>/);
     const users = SRC.filter((rel) => /\bAuditLogScreen\b/.test(read(rel)));
-    assert.deepEqual(users, ['src/navigation/AppDrawer.tsx', 'src/screens/audit/AuditLogScreen.tsx']);
+    assert.deepEqual(users, ['src/navigation/ModuleStacks.tsx', 'src/screens/audit/AuditLogScreen.tsx']);
+    // The stack is the drawer route's only screen source (tests/rbac/audit-people.test.mjs pins its two screens).
+    assert.deepEqual(SRC.filter((rel) => /\bAuditStack\b/.test(read(rel))), ['src/navigation/AppDrawer.tsx', 'src/navigation/ModuleStacks.tsx']);
   });
 
-  test('nothing in src/ navigates to AuditLog but the drawer rows', () => {
+  test('nothing in src/ navigates to AuditLog but the drawer row, which opens the log itself', () => {
     const NAV = /navigate\(\s*['"]AuditLog['"]|screen:\s*['"]AuditLog['"]/;
-    assert.deepEqual(SRC.filter((rel) => NAV.test(read(rel))), []);
-    // The drawer reaches it through its generic navigate(route) for a row's route (above).
-    assert.match(read('src/navigation/DrawerContent.tsx'), /default:\s*navigation\.navigate\(route\);/);
+    assert.deepEqual(SRC.filter((rel) => NAV.test(read(rel))), ['src/navigation/DrawerContent.tsx']);
+    // As every drawer stack's row: back to the stack's first screen, never a person left open there.
+    assert.match(read('src/navigation/DrawerContent.tsx'), /case 'AuditLog':\s*navigation\.navigate\('AuditLog', \{ screen: 'AuditLogHome', pop: true \}\);/);
+    assert.match(read('src/navigation/DrawerContent.tsx'), /onPress: go\(DRAWER_ROWS\[item\]\.route\)/);
   });
 });
 
