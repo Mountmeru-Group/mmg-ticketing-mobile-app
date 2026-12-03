@@ -16,6 +16,8 @@
 
 **Updated 2026-10-27: the technician, inline on M4.** The Technician row in Properties now has a "Change technician" link and an inline editor, like impact/urgency, category and country. **Placement, not a new capability:** it saves through the existing assignment path (`useAssignTicket` → TKT-5), for exactly the roles and states that already had Assign in More options. Rows T6 and A1, §3, §6 and §7 are updated; §15 has the web's picker (with sources), what was built and the duplication check. No row was added and no total changed.
 
+**Updated 2026-12-03: Analytics removed; the audit log gains People and one person, ADMIN only.** N10 is withdrawn: the Analytics row, route and screens are deleted. N9 (the audit log) now covers a stack of two screens, the log (its Entries and People tabs) and one person's activity, both ADMIN only through `canViewAuditLog`, with no new permission (`tests/rbac/audit-people.test.mjs`, all five roles).
+
 **Updated 2026-11-26: Analytics, ADMIN only.** N10 (new): the "Analytics" drawer row, directly below Audit log, and its route (three screens) exist for ADMIN only; no ANL request is sent for anyone else. The endpoints are the app's own spec, not deployed, so there is no server guard to compare yet.
 
 **Updated for Phase G8, 2026-11-02: the audit log (M20), ADMIN only.**
@@ -254,7 +256,7 @@ It builds on `src/utils/ticket-rules.ts`, `activity.ts` and `ticket-filters.ts`.
 | N7 | Locked-country chip | country AGENT | country AGENT (lock icon) | MATCH | `DrawerContent.tsx:59` |
 | N8 | Tabs Home · Tickets · Alerts | all, same three | all, five tabs | MATCH. KB and the catalogue (the web's "Requests" tab, SC1) are in the drawer | `src/navigation/MainTabs.tsx:46` → perm `mainTabs` |
 | N9 | Drawer · Audit log (M20, G8) | ADMIN (row and route) | ADMIN: the server's AUD-1 guard (`BE:modules/auditLog/auditLog.router.ts:8`). The page is not in the clone, so its sidebar visibility could not be read | **MATCH** with the server. The route is registered for ADMIN only, below a divider after Announcements. Its action and date filters are not built: the clone's endpoint has none (`docs/G8-WEB-AUDIT.md` §6) | perm `drawerItems`, `drawerRoutes`, `canViewAuditLog`; `src/navigation/AppDrawer.tsx`, `DrawerContent.tsx`; `src/hooks/useAuditLog.ts` |
-| N10 | Drawer · Analytics (2026-11-26) | ADMIN (row, route: a stack of three screens, and every request) | – (no web page; the backend's ANL-1..4 are asked for as ADMIN-only and **not deployed**, `docs/ANALYTICS-BACKEND.md`) | N/A (mobile module). Unreachable for the other four: the route is not registered, and each query is gated in its hook (`skipToken`), so nothing is sent for them | perm `drawerItems`, `drawerRoutes`, `canViewAnalytics`; `src/navigation/ModuleStacks.tsx` AnalyticsStack; `src/hooks/useAnalytics.ts`; tests `tests/rbac/analytics.test.mjs` |
+| ~~N10~~ | Drawer · Analytics (2026-11-26; **REMOVED 2026-12-03**, the row, route and screens deleted) | ADMIN (row, route: a stack of three screens, and every request) | – (no web page; the backend's ANL-1..4 are asked for as ADMIN-only and **not deployed**, `docs/ANALYTICS-BACKEND.md`) | N/A (mobile module). Unreachable for the other four: the route is not registered, and each query is gated in its hook (`skipToken`), so nothing is sent for them | perm `drawerItems`, `drawerRoutes`, `canViewAnalytics`; `src/navigation/ModuleStacks.tsx` AnalyticsStack; `src/hooks/useAnalytics.ts`; tests `tests/rbac/analytics.test.mjs` |
 
 ### 2.2 Home (M2) vs Dashboard
 | # | Element | Mobile shows to | Web shows to | Verdict | Mobile source |
@@ -1307,6 +1309,9 @@ Sources for every web and server statement: `docs/G8-WEB-AUDIT.md`.
   - **Action and date filters:** AUD-1 in the clone has no such parameter (G8 §6). Counted as ❌ for ADMIN in `docs/WEB-VS-MOBILE-ROLES.md`, gap 12.
   - **The actor's role** ("(Consultant)" on the web page): not in the response (G8 §9).
 - **Mobile only:** the Person filter (AUD-1 `actorId`; the people search, USR-3, which ADMIN may use).
+- **Mobile only (2026-12-03):** the People tab (the entries held, grouped by person) and one person's activity (AUD-1
+  with `actorId`). Same rule: ADMIN only; the AuditLog route, now a stack of both screens, is registered for ADMIN alone,
+  and each screen refuses to render for anyone else (`tests/rbac/audit-people.test.mjs`).
 
 ### 19.2 Tests
 

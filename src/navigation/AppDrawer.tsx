@@ -2,15 +2,14 @@
 // The bottom bar (AppTabBar) shows on every screen: MainTabs draws it as its tab bar, and screenLayout puts it under each
 // other drawer screen, in the same place.
 // Which routes are registered is drawerRoutes() (utils/permissions.ts, pinned per role by tests/rbac); this file only
-// supplies screens. Knowledge, Announcements, the Audit log (G8) and Analytics (its stack of three screens) are
-// registered for ADMIN only, so for every other role they do not exist: nothing can navigate to them, not merely no
-// drawer row (2026-10-29; G8 2026-11-02; Analytics 2026-11-26).
+// supplies screens. Knowledge, Announcements and the Audit log (G8; since 2026-12-03 a stack: the log, with its Entries
+// and People tabs, and one person's activity) are registered for ADMIN only, so for every other role they do not exist:
+// nothing can navigate to them, not merely no drawer row (2026-10-29; G8 2026-11-02).
 import { createDrawerNavigator } from '@react-navigation/drawer';
 import { CommonActions, useNavigation } from '@react-navigation/native';
 import type { ComponentType, ReactElement } from 'react';
 import { View } from 'react-native';
 
-import { AuditLogScreen } from '@/screens/audit/AuditLogScreen';
 import { AnnouncementsScreen } from '@/screens/dashboard/AnnouncementsScreen';
 import { ProfileScreen } from '@/screens/profile/ProfileScreen';
 import { useAuthStore } from '@/store/auth.store';
@@ -19,7 +18,7 @@ import { drawerRoutes, type DrawerRoute } from '@/utils/permissions';
 import { AppTabBar } from './AppTabBar';
 import { DrawerContent } from './DrawerContent';
 import { MainTabs } from './MainTabs';
-import { AnalyticsStack, ApprovalsStack, CatalogStack, KnowledgeStack, TasksStack } from './ModuleStacks';
+import { ApprovalsStack, AuditStack, CatalogStack, KnowledgeStack, TasksStack } from './ModuleStacks';
 
 const Drawer = createDrawerNavigator<AppDrawerParamList>();
 
@@ -30,8 +29,7 @@ const DRAWER_SCREENS: Record<DrawerRoute, ComponentType<any>> = {
   Knowledge: KnowledgeStack,
   Catalog: CatalogStack,
   Announcements: AnnouncementsScreen,
-  AuditLog: AuditLogScreen,
-  Analytics: AnalyticsStack,
+  AuditLog: AuditStack,
   Profile: ProfileScreen,
 };
 

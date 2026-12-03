@@ -27,18 +27,21 @@ Analytics section, three screens, built against a contract the backend has **not
 Updated 2026-11-27, still versionCode 9 (not yet uploaded): Analytics screen two gets a search field, "Name or email",
 that filters on the phone over every page loaded first, capped at 10 pages, and says when it cannot cover everyone
 (§5g, addendum). Not built.
+Updated 2026-12-03 for the next production build: **versionCode 10** (versionCode 9 was never uploaded; 8 is on Google
+Play). The **Analytics section is removed** from the app. The audit log gains a **People** tab and **one person's
+activity**, both built from AUD-1 alone (§5h). Not built.
 
 **Where things stand**
 
 | Item | State |
 |---|---|
-| App identity | `Setu` (renamed 2026-10-23; `Mount Meru Service Desk` from Phase B, 2026-10-20, and `MMG Service Desk` before that), package `com.mountmeru.servicedesk`, version **`1.0.0`**, versionCode **`9`** (`app.json`, set 2026-11-26). versionCode `8` is the latest AAB on Google Play, and `2` (set 2026-10-29) was the first; every build before them was `0.1.0` / `1` |
+| App identity | `Setu` (renamed 2026-10-23; `Mount Meru Service Desk` from Phase B, 2026-10-20, and `MMG Service Desk` before that), package `com.mountmeru.servicedesk`, version **`1.0.0`**, versionCode **`10`** (`app.json`, set 2026-12-03; `9`, set 2026-11-26, was never uploaded). versionCode `8` is the latest AAB on Google Play, and `2` (set 2026-10-29) was the first; every build before them was `0.1.0` / `1` |
 | Android SDK | targetSdk **36**, compileSdk 36, minSdk 24 (re-checked 2026-10-29, 2026-11-03 and 2026-11-06). Not set in this repo: the Expo SDK 57 template reads them from React Native 0.86's version catalog (`node_modules/react-native/gradle/libs.versions.toml`) through the `expo-root-project` Gradle plugin (`ExpoRootProjectPlugin.kt`, which falls back to **35** if the catalog has no `targetSdk`). Re-check after any Expo or React Native upgrade |
 | Icons | Built from the official Meru logo (`assets/brand/meru-logo.png`, the web portal's own file) and wired in `app.json` (see §7). Re-audited in Phase C: no placeholder file remains. The blue "MMG" ticket icon seen on a phone is an APK built before Phase B (commit `8ffe265`); uninstall it before installing the next build, because some launchers keep the old icon. Source is only 689 × 478, so get a vector or ≥ 2048 px master before a store release |
 | Splash | **Wired (Phase C, 2026-10-20).** `expo-splash-screen` ~57.0.10 is installed and configured in `app.json`. It shows the Meru logo with "Setu" on white (image regenerated 2026-10-23, §7), and stays up until the first screen is ready (`src/navigation/splash.ts`), so no blank frame shows between the splash and the app. Takes effect from the next build |
 | `preview` APK | Ready to build with your Expo account (§2). Since 2026-11-17 it starts on **Production**, like every release build. Since 2026-11-18 only an **ADMIN** can switch, from the drawer's Environment row (no password); any role may then sign in on UAT and stays there (§5f) |
 | Signing in | **Microsoft sign-in and email and password sign-in, on every build (UAT and PROD)** since 2026-11-06: the backend confirmed the email endpoint on PRODUCTION (⚠ contract still assumed, 02-AUTH §8). The `__DEV__` developer-token screen was **deleted on 2026-10-29** (§5). AUTH-P2 is live on UAT (02-AUTH §7); production is still unconfirmed (§5) |
-| `production` AAB | **versionCode 9: ready to build, not built** (§5g). versionCode 8 is already on Google Play. (Earlier: versionCode 7, §5f.) It starts on **PRODUCTION**; an ADMIN can switch to UAT from the drawer (§5f). Email sign-in and, with `GOOGLE_SERVICES_JSON` set in the production EAS environment (Ronit, 2026-11-06), push. Open items outside this repo are in §5 |
+| `production` AAB | **versionCode 10: ready to build, not built** (§5h). versionCode 8 is already on Google Play. (Earlier: versionCode 9, §5g, never built; versionCode 7, §5f.) It starts on **PRODUCTION**; an ADMIN can switch to UAT from the drawer (§5f). Email sign-in and, with `GOOGLE_SERVICES_JSON` set in the production EAS environment (Ronit, 2026-11-06), push. Open items outside this repo are in §5 |
 
 ---
 
@@ -895,7 +898,11 @@ npm run verify:release-bundle
 eas build --platform android --profile production
 ```
 
-## 5g. versionCode 9 (2026-11-26): Analytics, ADMIN only, against a contract not yet deployed
+## 5g. versionCode 9 (2026-11-26): Analytics, ADMIN only, against a contract not yet deployed — REMOVED 2026-12-03
+
+> **Superseded on 2026-12-03 by §5h.** versionCode 9 was never built or uploaded, and the Analytics screens described
+> below were **removed from the app** (Ronit's written brief: they are not shipping). Kept as the record of what was
+> built and why. The spec, `docs/ANALYTICS-BACKEND.md`, is still with the backend team and still wanted.
 
 Not built. Ronit's written brief of 2026-11-26. R4 and R5 relaxed for this repo; R1, R2, R3 and R6 not. No EAS build was
 run, nothing was committed, the live UAT and PROD APIs were not called, and the web clone was not written to.
@@ -994,6 +1001,93 @@ the tests.
 - **Who ANL-2 lists.** 18 §4b's example `total` is 212 (the month's active people): under the cap, search covers
   everyone. If it lists all 1,631 with access, the cap line shows on every load and search covers the first 500 in the
   chosen sort (by default the 500 most recently seen). Each sort chip loads its own pages (up to 10 more requests).
+
+**Build command (Ronit runs it, from the repo root, after review and commit):**
+```
+npm run verify:release-bundle
+eas build --platform android --profile production
+```
+
+## 5h. versionCode 10 (2026-12-03): Analytics removed; the audit log's People tab and one person's activity
+
+Not built. Ronit's written brief of 2026-12-03. R4 and R5 relaxed for this repo; R1, R2, R3 and R6 not. No EAS build was
+run, nothing was committed, the live UAT and PROD APIs were not called, and the web clone was not written to
+(byte-for-byte unchanged: a SHA-1 of every file before and after).
+
+**versionCode: 10.** versionCode 9 was never uploaded; 8 is on Google Play (`tests/release/production-readiness.test.mjs`
+still pins "above 8"; `tests/rbac/audit-people.test.mjs` pins 10). `version` stays `1.0.0`.
+
+**What AUD-1 can filter (established before any change, from the clone at `7df97c8`; 01 §10.5)**
+- **Per person: yes, `actorId`** (`auditLog.controller.ts:7` reads it, `:37` applies it exactly; indexed). In the
+  source, not in the backend team's written contract. **No live observation is recorded** in 01 or anywhere else.
+- **Who:** every entry carries `actorId` and `actor { id, displayName, email }`; null for the auto-close job and for a
+  deleted user.
+- **What:** ticket, comment and attachment actions only. **No sign-ins** (the auth module writes no audit entry), no
+  devices, no installs.
+- **Chosen:** the person screen asks the server (`actorId`), paginated. Because `actorId` was never seen working live,
+  every entry that comes back is checked: one by anyone else means the server ignored it, and the screen then counts on
+  the phone only, loads no more, and says so (never shown as their full history).
+
+**Removed (every file deleted)**
+- `src/screens/analytics/` (the folder): `AnalyticsScreen.tsx`, `AnalyticsUsersScreen.tsx`, `AnalyticsPersonScreen.tsx`,
+  `AnalyticsParts.tsx`
+- `src/hooks/useAnalytics.ts`
+- `src/api/analytics.api.ts`
+- `src/utils/analytics.ts`
+- `src/types/analytics.ts` (the Analytics types)
+- `tests/rbac/analytics.test.mjs`
+
+**Removed from files that stay:** `canViewAnalytics` and the `analytics` drawer item and `Analytics` route
+(`permissions.ts`); the Analytics row and its case (`DrawerContent.tsx`); `AnalyticsStack` (`ModuleStacks.tsx`,
+`AppDrawer.tsx`); `AnalyticsStackParamList` and its props type (`types/navigation.ts`); the re-exports
+(`hooks/index.ts`, `types/index.ts`); the `['analytics', …]` query keys (`queryKeys.ts`); the Analytics period
+(`ui.store.ts` `analyticsRange`); `colors.analytics`; pagination shape (e) (`LoosePage`, `normaliseLoosePage`). Nothing
+outside Analytics imported any of it.
+
+**Kept, as the brief says:** `docs/ANALYTICS-BACKEND.md` (the brief named it `docs/web-system/18-ANALYTICS-BACKEND.md`;
+it is at `docs/ANALYTICS-BACKEND.md`), untouched. `option-search.ts`'s `filterByText` and its two tests, **moved** from
+`tests/rbac/analytics.test.mjs` to `tests/components/dropdown-search.test.mjs`. Marked, not deleted: 01 §10.7, UI-STANDARDS
+§19, §5g above.
+
+**Built**
+- [x] **People tab** on the audit log, beside **Entries** (unchanged). The entries the log already holds, grouped by
+  person: initials, name, what they last did and when, actions; most recent first (`src/utils/audit-people.ts`,
+  `src/screens/audit/AuditPeopleList.tsx`). The line at the top, always: "From the last N log entries. Someone who has
+  done nothing recently will not appear." Footer "N people in these entries". Nothing loads by itself: one button,
+  "Load the next 50 entries". The Dates chip is the period; no second date filter. UI-STANDARDS §20.2.
+- [x] **One person** (`src/screens/audit/AuditPersonScreen.tsx`): initials, name, last active; Actions (AUD-1's total)
+  and Days active (distinct local days among the entries held), with a line when they are partial; the timeline drawn
+  by the audit log's own card. UI-STANDARDS §20.3.
+- [x] **ADMIN only, no new permission:** the AuditLog drawer route is now a stack (the log, `AuditLogHome`, and
+  `AuditPerson`), registered for ADMIN alone; both screens refuse to render for anyone else; AUD-1 only through
+  `useAuditLog`.
+- [x] Shared, not duplicated: the entry card (`AuditEntryCard`), the list footer (moved unchanged to
+  `src/screens/audit/AuditListFooter.tsx`), the action labels (`auditActionLabel`), the day key (`auditDayKey`).
+
+**Tests (1465, was 1529):** removed `tests/rbac/analytics.test.mjs` (122). Moved 2 (`filterByText`). New
+`tests/rbac/audit-people.test.mjs` (56): the five roles against React Navigation's routers (nested target, reset,
+preload, stale state; no linking or state persistence); both screens' gates; Analytics gone (files, imports, row, route,
+key, colour, store field); grouping; the coverage line with the real N; days active as distinct local days; the audit
+log's labels for every action; the `actorId` check and the counts' lines; nothing about sign-ins or devices; versionCode
+10. Updated: the ADMIN drawer pins in `audit-log.test.mjs`, `kb-announcements.test.mjs`, `role-gating.test.mjs`, and
+`audit-log.test.mjs`'s route checks (the stack, and the drawer row's explicit `AuditLogHome`). Mutation-checked:
+counting entries as days, dropping the sort, and hiding the coverage line each fail the tests.
+
+**Checks (2026-12-03)**
+- `npx tsc --noEmit`: clean.
+- `npm test`: **1465 pass, 0 fail**.
+
+**For Ronit to decide**
+- **"7 / 30 / 90 days".** The brief names these chips as the audit log's existing date filter. The log's filter has
+  Any date, Today, Yesterday, Last 7 days, Last 30 days and picked days; no 90 days (that was the Analytics period). It
+  was reused as it is, not extended. Say if "Last 90 days" should be added to the log's Dates sheet (it would apply to
+  both tabs).
+- **Confirm `actorId` on UAT.** Opening a person on UAT shows at once whether the server filters (no line under the
+  counts) or not ("Counted on this phone …"). If it does not, ask the backend team to keep `actorId` (in their source
+  since G8) in the deployed build.
+- **The person screen carries the log's other filters** (action, entity type, ticket) as they were when the person was
+  tapped, and says which under the name. If it should always show everything they did in the period, it is one line
+  (`auditPersonFilters`).
 
 **Build command (Ronit runs it, from the repo root, after review and commit):**
 ```

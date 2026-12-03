@@ -1,6 +1,7 @@
 // Typed param lists for every navigator. Structure follows 08-SDP-PARITY.md §3:
 // Root → (Auth stack | App drawer); drawer → (bottom tabs Home · Tickets · Alerts | Approvals | Tasks | Knowledge |
-// Catalog | Announcements | Profile); Tickets tab → TicketStack (list → detail → reply / status / assign / create / task).
+// Catalog | Announcements | Audit log | Profile); Tickets tab → TicketStack (list → detail → reply / status / assign /
+// create / task).
 // Task detail and the task editor are registered in BOTH the Tickets stack (from a ticket's Tasks tab) and the Tasks
 // stack (from the standalone list), with the same params (TaskScreensParamList).
 // This file is client navigation, not an API shape, so it is the one file in src/types/ that does not come from 03.
@@ -9,8 +10,8 @@ import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import type { CompositeScreenProps, NavigatorScreenParams } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
+import type { AuditLogFilters } from '@/utils/audit-log';
 import type { TicketNamedFilter } from '@/utils/ticket-filters';
-import type { AnalyticsUserRow } from './analytics';
 import type { UUID } from './api';
 import type { TicketStatus } from './enums';
 
@@ -92,19 +93,17 @@ export type CatalogStackParamList = {
 };
 
 /**
- * Analytics (2026-11-26), ADMIN only: the whole stack is registered for ADMIN alone (drawerRoutes), so none of its three
- * screens exists for any other role. Contract: docs/ANALYTICS-BACKEND.md (NOT YET DEPLOYED).
+ * M20 Audit log (G8), ADMIN only: the whole stack is registered for ADMIN alone (drawerRoutes), so neither screen exists
+ * for any other role (2026-12-03).
  */
-export type AnalyticsStackParamList = {
-  /** Screen one: the app, people, where, what they did (ANL-1, ANL-4). */
-  AnalyticsOverview: undefined;
-  /** Screen two: who is using Setu (ANL-2). */
-  AnalyticsUsers: undefined;
+export type AuditStackParamList = {
+  /** The log: its Entries tab (AUD-1, as since G8) and its People tab (those entries, grouped by person). */
+  AuditLogHome: undefined;
   /**
-   * Screen three: one person (ANL-3). `person` is the ANL-2 row that was tapped: ANL-3's shape is not specified, so the
-   * header (name, role, country, the three counts) comes from that row, not from an invented field.
+   * One person's activity: AUD-1 with `actorId` (the person tapped on the People tab) and the log's other filters as
+   * they were. `person` is that row's AUD-1 `actor`; nothing else about them is fetched.
    */
-  AnalyticsPerson: { userId: UUID; person?: AnalyticsUserRow };
+  AuditPerson: { person: { id: UUID; displayName: string; email: string | null }; filters: AuditLogFilters };
 };
 
 export type AppDrawerParamList = {
@@ -115,10 +114,8 @@ export type AppDrawerParamList = {
   Catalog: NavigatorScreenParams<CatalogStackParamList>;
   /** M16 */
   Announcements: undefined;
-  /** M20 Audit log (G8), ADMIN only: registered for ADMIN alone (drawerRoutes). */
-  AuditLog: undefined;
-  /** Analytics (2026-11-26), ADMIN only: registered for ADMIN alone (drawerRoutes). */
-  Analytics: NavigatorScreenParams<AnalyticsStackParamList>;
+  /** M20 Audit log (G8), ADMIN only: registered for ADMIN alone (drawerRoutes). The log, then one person. */
+  AuditLog: NavigatorScreenParams<AuditStackParamList>;
   /** M10 — opened from the drawer's account card and the "Settings" item. */
   Profile: undefined;
 };
@@ -181,8 +178,8 @@ export type CatalogStackScreenProps<T extends keyof CatalogStackParamList> = Com
   AppDrawerScreenProps<keyof AppDrawerParamList>
 >;
 
-export type AnalyticsStackScreenProps<T extends keyof AnalyticsStackParamList> = CompositeScreenProps<
-  NativeStackScreenProps<AnalyticsStackParamList, T>,
+export type AuditStackScreenProps<T extends keyof AuditStackParamList> = CompositeScreenProps<
+  NativeStackScreenProps<AuditStackParamList, T>,
   AppDrawerScreenProps<keyof AppDrawerParamList>
 >;
 

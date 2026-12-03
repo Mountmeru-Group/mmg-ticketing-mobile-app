@@ -1,11 +1,15 @@
 // M20 Audit log (G8, ADMIN only): AUD-1, newest first. The web portal's /audit-log table, as cards for a 390 dp phone.
 // Web and server behaviour, with sources: docs/G8-WEB-AUDIT.md.
-// - Gate: the route is registered for ADMIN alone (utils/permissions.ts canViewAuditLog, drawerRoutes), useAuditLog
-//   sends AUD-1 for ADMIN only, and the server answers 403 to every other role (auditLog.router.ts:8).
-// - Layout: a heading per day ("Today", "Yesterday", "Mon 02 Nov 2026"), then one card per entry: the action pill, the
+// - Gate: the route (the Audit stack: this screen and one person's activity) is registered for ADMIN alone
+//   (utils/permissions.ts canViewAuditLog, drawerRoutes), useAuditLog sends AUD-1 for ADMIN only, and the server answers
+//   403 to every other role (auditLog.router.ts:8).
+// - Two tabs under the header (2026-12-03, UI-STANDARDS.md §20): Entries, the log as it was, and People, the same
+//   entries grouped by person (./AuditPeopleList.tsx). One query and one set of filters serve both; tapping a person
+//   opens their activity (./AuditPersonScreen.tsx, AUD-1 with actorId).
+// - Entries: a heading per day ("Today", "Yesterday", "Mon 02 Nov 2026"), then one card per entry: the action pill, the
 //   entity and time, the ticket number (a link, through the deep-link resolver), the person and their email, and the
 //   details in a tinted box (utils/audit-log.ts formatAuditDetails). Never the IP address the row carries.
-//   The card is components/AuditEntryCard.tsx since 2026-11-26, shared with the Analytics person screen's timeline.
+//   The card is components/AuditEntryCard.tsx, shared with the person screen's timeline.
 // - Filters: every one is a server-side AUD-1 param (the backend team's written contract, 2026-11-05), and they combine
 //   in one request (auditLog.controller.ts:7-49):
 //     Ticket      → ticketNumber=<n>, typed in the search box; the server finds the ticket. A number with no ticket
@@ -16,14 +20,15 @@
 //     Person      → actorId=<user id>, picked with USR-3 (active users only); in the source, not the written contract
 //   There is no free-text filter: filtering a page on the device would show a partial answer as if it were the whole one.
 // - Memory: capped at 500 entries (useAuditLog), with the ticket list's "search or filter to narrow" footer.
-// - No polling; pull-to-refresh reloads the first page only.
+// - No polling; pull-to-refresh reloads the first page only. Entries loads more as it scrolls; People only on its button.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { FlashList } from '@shopify/flash-list';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AUDIT_PAGE_SIZE } from '@/api/auditLog.api';
 import { useIsOffline } from '@/api/network';
 import {
   AuditEntryCard, EmptyState, ErrorState, FilterChip, ListEntry, ListEntryScope, LoadingSkeleton, NO_SCROLL_ANCHOR,
@@ -34,16 +39,19 @@ import { useAuditLog } from '@/hooks';
 import { openTicketLinkInApp } from '@/navigation/navigationRef';
 import { useAuthStore } from '@/store/auth.store';
 import { colors, palette } from '@/theme';
-import type { AppDrawerScreenProps, AuditAction, UserRole } from '@/types';
+import type { AuditAction, AuditStackScreenProps, UserRole } from '@/types';
 import {
   AUDIT_ACTIONS, AUDIT_ACTION_LABELS, AUDIT_DATE_PRESETS, AUDIT_ENTITY_TYPES, NO_AUDIT_FILTERS, activeAuditFilterCount,
   auditDatesLabel, auditListRows, auditPresetDays, auditPresetOf, parseAuditTicketNumber, withAuditDay,
   type AuditDatePreset, type AuditEntityType, type AuditListRow, type AuditLogFilters,
 } from '@/utils/audit-log';
+import { auditPeople, type AuditPersonRow } from '@/utils/audit-people';
 import { notify } from '@/utils/dialogs';
-import { formatDisplayName } from '@/utils/format';
+import { formatCount, formatDisplayName } from '@/utils/format';
 import { canViewAuditLog } from '@/utils/permissions';
 import { DUE_DATE_MIN, dateFromDay, dayFromDate } from '@/utils/tasks';
+import { AuditListFooter } from './AuditListFooter';
+import { AuditPeopleList } from './AuditPeopleList';
 
 const ALL_TYPES = '__ALL__';
 const ALL_ACTIONS = '__ALL__';
@@ -74,14 +82,18 @@ const ACTION_OPTIONS: readonly SheetOption<string>[] = [
 /** Dates: the quick spans, then a day picked by hand for either end. */
 type DatesChoice = AuditDatePreset | 'pick-from' | 'pick-to';
 
+/** The two tabs under the header (2026-12-03): the log's entries, and the same entries by person. */
+type AuditView = 'entries' | 'people';
+const VIEW_LABELS: Record<AuditView, string> = { entries: 'Entries', people: 'People' };
+
 const rowKey = (row: AuditListRow) => row.key;
 const rowType = (row: AuditListRow) => row.kind;
 
 function countText(n: number): string {
-  return `${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',')} ${n === 1 ? 'entry' : 'entries'}`;
+  return `${formatCount(n)} ${n === 1 ? 'entry' : 'entries'}`;
 }
 
-export function AuditLogScreen(_props: AppDrawerScreenProps<'AuditLog'>) {
+export function AuditLogScreen({ navigation }: AuditStackScreenProps<'AuditLogHome'>) {
   const insets = useSafeAreaInsets();
   const role = useAuthStore((s) => s.user?.role) ?? 'END_USER';
   const offline = useIsOffline();
@@ -92,11 +104,14 @@ export function AuditLogScreen(_props: AppDrawerScreenProps<'AuditLog'>) {
   const [invalidSearch, setInvalidSearch] = useState(false);
   const [sheet, setSheet] = useState<'action' | 'dates' | 'entity' | 'person' | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [view, setView] = useState<AuditView>('entries');
 
   const list = useAuditLog(filters);
   const { refreshFirstPage, fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError } = list;
   const hasData = list.data !== undefined;
   const rows = useMemo(() => auditListRows(list.entries), [list.entries]);
+  // People: the entries held, grouped by person. Nothing more is fetched for it.
+  const people = useMemo(() => auditPeople(list.entries), [list.entries]);
   const activeCount = activeAuditFilterCount(filters);
 
   const onRefresh = useCallback(async () => {
@@ -182,6 +197,13 @@ export function AuditLogScreen(_props: AppDrawerScreenProps<'AuditLog'>) {
     openTicketLinkInApp(link);
   }, []);
 
+  // One person's activity: AUD-1 with their actorId and these filters as they are now.
+  const openPerson = useCallback(
+    (row: AuditPersonRow) =>
+      navigation.navigate('AuditPerson', { person: { id: row.id, displayName: row.displayName, email: row.email }, filters }),
+    [navigation, filters],
+  );
+
   const renderItem = useCallback(
     ({ item, index }: { item: AuditListRow; index: number }) =>
       item.kind === 'day' ? (
@@ -197,6 +219,7 @@ export function AuditLogScreen(_props: AppDrawerScreenProps<'AuditLog'>) {
   );
 
   const contentStyle = useMemo(() => ({ paddingTop: 12, paddingBottom: insets.bottom + 24, flexGrow: 1 }), [insets.bottom]);
+  const refreshControl = <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} />;
 
   // Unreachable for anyone else (the route is not registered for them); kept so this screen can never send AUD-1 or
   // show the log to a role the server would refuse.
@@ -216,6 +239,27 @@ export function AuditLogScreen(_props: AppDrawerScreenProps<'AuditLog'>) {
     content = <LoadingSkeleton variant="audit" rows={4} />;
   } else if (list.isError && !hasData) {
     content = <ErrorState error={list.error} title="Couldn't load the audit log" onRetry={() => void list.refetch()} />;
+  } else if (view === 'people') {
+    content = (
+      <AuditPeopleList
+        entries={list.entries}
+        people={people}
+        total={list.total}
+        pageSize={AUDIT_PAGE_SIZE}
+        hasMore={!!hasNextPage}
+        capped={list.capped}
+        loading={isFetchingNextPage}
+        failed={isFetchNextPageError && !offline}
+        offline={offline}
+        filtered={activeCount > 0}
+        onLoadMore={() => {
+          if (!isFetchingNextPage && !refreshing && !offline) void fetchNextPage();
+        }}
+        onOpenPerson={openPerson}
+        refreshControl={refreshControl}
+        contentStyle={contentStyle}
+      />
+    );
   } else {
     content = (
       <FlashList
@@ -228,7 +272,7 @@ export function AuditLogScreen(_props: AppDrawerScreenProps<'AuditLog'>) {
         maintainVisibleContentPosition={NO_SCROLL_ANCHOR}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={contentStyle}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} />}
+        refreshControl={refreshControl}
         ListEmptyComponent={
           list.ticketMissing && filters.ticketNumber !== null ? (
             <EmptyState
@@ -276,6 +320,7 @@ export function AuditLogScreen(_props: AppDrawerScreenProps<'AuditLog'>) {
       <OfflineBanner />
 
       <View className="border-b border-border bg-white px-4 py-2">
+        <ViewTabs view={view} onSelect={setView} />
         <SearchField
           value={searchText}
           onChangeText={onChangeSearch}
@@ -413,51 +458,29 @@ function SearchLine({ invalid, missingTicket }: { invalid: boolean; missingTicke
   );
 }
 
-function AuditListFooter({
-  count, total, capped, loading, failed, hasMore, offline, onRetry,
-}: {
-  count: number;
-  total: number | undefined;
-  /** The 500-entry memory cap stopped the list before the server's end (useAuditLog). */
-  capped: boolean;
-  loading: boolean;
-  failed: boolean;
-  hasMore: boolean;
-  offline: boolean;
-  onRetry: () => void;
-}) {
-  if (hasMore && offline) {
-    return <Text className="py-4 text-center text-xs text-gray-500">More entries load when you reconnect.</Text>;
-  }
-  if (loading) {
-    return (
-      <View className="flex-row items-center justify-center py-4">
-        <ActivityIndicator color={colors.primary} />
-        <Text className="ml-2 text-sm text-gray-500">Loading more…</Text>
-      </View>
-    );
-  }
-  if (failed) {
-    return (
-      <Pressable accessibilityRole="button" onPress={onRetry} className="items-center py-4 active:opacity-60">
-        <Text className="text-sm text-red-700">Couldn't load more entries.</Text>
-        <Text className="mt-1 text-sm font-semibold text-blue-700">Tap to retry</Text>
-      </Pressable>
-    );
-  }
-  if (capped) {
-    return (
-      <Text className="px-4 py-4 text-center text-xs text-gray-500">
-        {`Showing the first ${count}${total !== undefined ? ` of ${total}` : ''} — search or filter to narrow`}
-      </Text>
-    );
-  }
-  if (!hasMore && count > 0) {
-    return (
-      <Text className="py-4 text-center text-xs text-gray-500">
-        {total !== undefined && total !== count ? `Showing ${count} of ${total}` : `All ${count} shown`}
-      </Text>
-    );
-  }
-  return null;
+/**
+ * Entries | People: the segmented control (UI-STANDARDS S5, as ticket detail's tabs): 44 dp tabs on a grey track, the
+ * active one white. The filters below apply to both.
+ */
+function ViewTabs({ view, onSelect }: { view: AuditView; onSelect: (view: AuditView) => void }) {
+  return (
+    <View className="mb-2 flex-row rounded-xl bg-gray-200 p-1" accessibilityRole="tablist">
+      {(Object.keys(VIEW_LABELS) as AuditView[]).map((v) => {
+        const active = v === view;
+        return (
+          <Pressable
+            key={v}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: active }}
+            onPress={() => onSelect(v)}
+            className={`min-h-11 flex-1 items-center justify-center rounded-lg px-1 ${active ? 'bg-white' : 'active:bg-white/60'}`}
+          >
+            <Text className={`text-center text-sm ${active ? 'font-semibold text-gray-900' : 'font-medium text-gray-700'}`}>
+              {VIEW_LABELS[v]}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
 }

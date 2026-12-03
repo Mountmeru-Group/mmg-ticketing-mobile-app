@@ -16,7 +16,7 @@
     ],
     "android": {
       "package": "com.mountmeru.servicedesk",
-      "versionCode": 9,
+      "versionCode": 10,
       "allowBackup": false,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",

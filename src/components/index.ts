@@ -20,6 +20,7 @@ export { NO_SCROLL_ANCHOR } from './listDefaults';
 export { ListEntry, ListEntryScope } from './ListEntry';
 export { LoadingSkeleton, Skeleton } from './LoadingSkeleton';
 export { OptionSheet, type SheetOption } from './OptionSheet';
+export { PersonAvatar } from './PersonAvatar';
 export { PersonPickerSheet, type Person } from './PersonPickerSheet';
 export { PressableCard, usePressFeedback } from './PressFeedback';
 export { PriorityBadge } from './PriorityBadge';
