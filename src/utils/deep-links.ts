@@ -21,7 +21,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 /** Ticket numbers are autoincrement integers; cap the length so a pasted ID-like string can't overflow. */
 const NUMBER_RE = /^\d{1,9}$/;
 
-/** `https://uat-servicedesk.mountmerugroup.com` — the web app's origin in the environment in use. Read when called. */
+/** `https://staging-servicedesk.mountmerugroup.com` — the web app's origin in the environment in use. Read when called. */
 export { appOrigin };
 
 function hostOf(origin: string): string {

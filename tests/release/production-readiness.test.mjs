@@ -14,7 +14,7 @@ const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const read = (rel) => readFileSync(path.join(REPO, rel), 'utf8');
 
 const PROD_URL = 'https://servicedesk.mountmerugroup.com/api/v1';
-const UAT_URL = 'https://uat-servicedesk.mountmerugroup.com/api/v1';
+const UAT_URL = 'https://staging-servicedesk.mountmerugroup.com/api/v1';
 
 function sourceFiles(dir) {
   return readdirSync(path.join(REPO, dir)).flatMap((entry) => {
@@ -102,7 +102,7 @@ describe('environment: every release build starts on Production and may switch; 
     assert.equal(env.healthUrlFor('PROD'), 'https://servicedesk.mountmerugroup.com/health');
     assert.equal(env.environmentLabel('PROD'), 'PROD · servicedesk.mountmerugroup.com');
     assert.equal(env.apiBaseUrlFor('UAT'), UAT_URL);
-    assert.equal(env.environmentLabel('UAT'), 'UAT · uat-servicedesk.mountmerugroup.com');
+    assert.equal(env.environmentLabel('UAT'), 'Staging · staging-servicedesk.mountmerugroup.com');
   });
 
   test('EXPO_PUBLIC_APP_ENV no longer decides anything: Production is the release default whatever it says', async () => {
@@ -123,7 +123,7 @@ describe('environment: every release build starts on Production and may switch; 
       assert.equal(env.isSelectableEnvironment('PROD'), false);
       assert.throws(() => env.apiBaseUrlFor('PROD'), /a development build must never point at production/);
       assert.equal(env.apiBaseUrlFor('UAT'), UAT_URL);
-      assert.equal(env.environmentLabel('UAT'), 'UAT · uat-servicedesk.mountmerugroup.com · development build');
+      assert.equal(env.environmentLabel('UAT'), 'Staging · staging-servicedesk.mountmerugroup.com · development build');
     }
   });
 });
@@ -196,7 +196,7 @@ describe('build profiles and store identity', () => {
 
   test('src/config/env.ts holds exactly the two approved URLs', () => {
     const source = read('src/config/env.ts');
-    assert.match(source, /^\s*UAT: 'https:\/\/uat-servicedesk\.mountmerugroup\.com\/api\/v1',$/m);
+    assert.match(source, /^\s*UAT: 'https:\/\/staging-servicedesk\.mountmerugroup\.com\/api\/v1',$/m);
     assert.match(source, /^\s*PROD: 'https:\/\/servicedesk\.mountmerugroup\.com\/api\/v1',$/m);
   });
 

@@ -33,7 +33,7 @@ const { DEFAULT_DASHBOARD_PERIOD } = await import('../../src/utils/dashboard-per
 const { NO_ADVANCED_FILTERS } = await import('../../src/utils/ticket-filters.ts');
 
 const PROD_URL = 'https://servicedesk.mountmerugroup.com/api/v1';
-const UAT_URL = 'https://uat-servicedesk.mountmerugroup.com/api/v1';
+const UAT_URL = 'https://staging-servicedesk.mountmerugroup.com/api/v1';
 const SESSION_KEYS = ['mmg.session.token', 'mmg.session.issuedAt', 'mmg.session.user', 'mmg.session.environment'];
 const FULL_AUTH_KEY = 'mmg.auth.fullAuthAt';
 const USER = { id: 'user-admin', email: 'admin@example.test', displayName: 'Admin', role: 'ADMIN', countryId: null };
