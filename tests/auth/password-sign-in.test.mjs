@@ -47,7 +47,7 @@ const FAKE = {
   code: 'fake-authorization-code-PW',
 };
 const EMAIL = 'play.reviewer@mountmerugroup.com';
-const UAT_API = 'https://uat-servicedesk.mountmerugroup.com/api/v1';
+const UAT_API = 'https://staging-servicedesk.mountmerugroup.com/api/v1';
 const KEYS = {
   token: 'mmg.session.token', issuedAt: 'mmg.session.issuedAt', user: 'mmg.session.user', fullAuthAt: 'mmg.auth.fullAuthAt',
   // 2026-11-17: the session names its environment (UAT in a development build).
@@ -253,7 +253,7 @@ describe('path discovery', () => {
     assert.equal(PASSWORD_FAILURE_COPY.unavailable.title, "Email sign-in isn't available");
     assert.match(PASSWORD_FAILURE_COPY.unavailable.message, /Sign in with Microsoft instead/);
     assert.equal(PASSWORD_FAILURE_COPY.unavailable.microsoft, true);
-    assert.ok(debugs.some((line) => /none of \/auth\/mobile\/login, \/auth\/login\/mobile, \/auth\/mobile, \/auth\/login exists on uat-servicedesk/.test(line)));
+    assert.ok(debugs.some((line) => /none of \/auth\/mobile\/login, \/auth\/login\/mobile, \/auth\/mobile, \/auth\/login exists on staging-servicedesk/.test(line)));
     assertNothingStored();
   });
 

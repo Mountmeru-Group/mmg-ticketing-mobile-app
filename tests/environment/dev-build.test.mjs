@@ -21,7 +21,7 @@ import {
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = (rel) => readFileSync(path.join(REPO, rel), 'utf8');
-const UAT_URL = 'https://uat-servicedesk.mountmerugroup.com/api/v1';
+const UAT_URL = 'https://staging-servicedesk.mountmerugroup.com/api/v1';
 const USER = { id: 'user-agent', email: 'agent@example.test', displayName: 'Agent', role: 'AGENT', countryId: null };
 
 function sourceFiles(dir) {

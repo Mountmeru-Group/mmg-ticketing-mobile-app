@@ -36,7 +36,7 @@ if (process.argv.includes('--prod')) {
   console.log('Note: --prod is no longer a separate mode (the environment is a runtime choice); one bundle is checked.');
 }
 /** Both API hosts of src/config/env.ts: its URL table is bundled whole, so every bundle names both. */
-const ALLOWED_HOSTS = ['uat-servicedesk.mountmerugroup.com', 'servicedesk.mountmerugroup.com'];
+const ALLOWED_HOSTS = ['staging-servicedesk.mountmerugroup.com', 'servicedesk.mountmerugroup.com'];
 /** Public identifiers, not secrets (02-AUTH §7.1). Exact values: any other UUID-v4 literal still fails. */
 const PUBLIC_UUIDS = {
   '76c6edf5-a09c-4d1a-9a48-68f84697678b': 'Entra client ID (src/config/auth.config.ts)',

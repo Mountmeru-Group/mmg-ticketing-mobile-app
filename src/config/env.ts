@@ -14,7 +14,9 @@ import appJson from '../../app.json';
 export type AppEnvironment = 'UAT' | 'PROD';
 
 const API_BASE_URLS: Record<AppEnvironment, string> = {
-  UAT: 'https://uat-servicedesk.mountmerugroup.com/api/v1',
+  // The key stays 'UAT' so existing installs keep their saved choice (environment.store.ts ENVIRONMENT_KEY). Since
+  // 2026-12-17 it is the staging server, which replaced the retired UAT server; people see it as "Staging".
+  UAT: 'https://staging-servicedesk.mountmerugroup.com/api/v1',
   // PROD — set 2026-10-29 on Ronit's written instruction, for the first Google Play (internal testing) build.
   // Matches the web repo's deploy configuration (00-OVERVIEW §3). A development build refuses it (apiBaseUrlFor), and
   // scripts/eas-build-guard.js refuses every build if it is ever emptied. Keep it on one line in this form: the build
@@ -35,7 +37,7 @@ export const DEFAULT_ENVIRONMENT: AppEnvironment = DEVELOPMENT_BUILD ? 'UAT' : '
 export const CAN_SWITCH_ENVIRONMENT: boolean = SELECTABLE_ENVIRONMENTS.length > 1;
 
 /** The names the switch sheet and the drawer show. */
-export const ENVIRONMENT_NAMES: Record<AppEnvironment, string> = { PROD: 'Production', UAT: 'UAT' };
+export const ENVIRONMENT_NAMES: Record<AppEnvironment, string> = { PROD: 'Production', UAT: 'Staging' };
 
 export function isAppEnvironment(value: unknown): value is AppEnvironment {
   return value === 'UAT' || value === 'PROD';
@@ -60,7 +62,7 @@ export function apiBaseUrlFor(env: AppEnvironment): string {
   return url;
 }
 
-/** The backend's host name, e.g. `uat-servicedesk.mountmerugroup.com`. */
+/** The backend's host name, e.g. `staging-servicedesk.mountmerugroup.com`. */
 export function apiHostFor(env: AppEnvironment): string {
   return apiBaseUrlFor(env).replace(/^https?:\/\//, '').split('/')[0] ?? '';
 }
@@ -70,17 +72,21 @@ export function healthUrlFor(env: AppEnvironment): string {
   return `${apiBaseUrlFor(env).replace(/\/api\/v1$/, '')}/health`;
 }
 
-/** `https://uat-servicedesk.mountmerugroup.com`: the web app's origin, where Service Desk email links point. */
+/** `https://staging-servicedesk.mountmerugroup.com`: the web app's origin, where Service Desk email links point. */
 export function appOriginFor(env: AppEnvironment): string {
   return apiBaseUrlFor(env).replace(/\/api\/v1\/?$/, '');
 }
 
+/** The word before the host in environmentLabel(). PROD's is unchanged; the UAT key's server is staging. */
+const ENVIRONMENT_LABEL_WORDS: Record<AppEnvironment, string> = { PROD: 'PROD', UAT: 'Staging' };
+
 /**
  * Which backend the app talks to, shown on the UAT chip (Login, the drawer) and on Profile (04 M1, M10):
- * e.g. "UAT · uat-servicedesk.mountmerugroup.com", plus "development build" when __DEV__.
+ * e.g. "Staging · staging-servicedesk.mountmerugroup.com", plus "development build" when __DEV__.
+ * Production reads "PROD · servicedesk.mountmerugroup.com", as before.
  */
 export function environmentLabel(env: AppEnvironment): string {
-  return `${env} · ${apiHostFor(env)}${DEVELOPMENT_BUILD ? ' · development build' : ''}`;
+  return `${ENVIRONMENT_LABEL_WORDS[env]} · ${apiHostFor(env)}${DEVELOPMENT_BUILD ? ' · development build' : ''}`;
 }
 
 /**
@@ -93,7 +99,7 @@ export function showEnvironmentChip(env: AppEnvironment): boolean {
 }
 
 /** The environment chip's word (the drawer's Environment row and header; src/navigation/EnvironmentChip.tsx). */
-export const ENVIRONMENT_CHIP_LABELS: Record<AppEnvironment, string> = { PROD: 'PRODUCTION', UAT: 'UAT' };
+export const ENVIRONMENT_CHIP_LABELS: Record<AppEnvironment, string> = { PROD: 'PRODUCTION', UAT: 'STAGING' };
 
 /**
  * The state chip on a row of the switch sheet (2026-11-18): IN USE on the environment in use; TESTING on UAT otherwise;

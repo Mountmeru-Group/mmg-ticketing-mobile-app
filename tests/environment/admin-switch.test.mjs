@@ -291,7 +291,7 @@ describe('the drawer card and the sheet, as approved (UI-STANDARDS.md §18)', ()
     assert.ok(at('>\n                  Environment\n') > at('<Ionicons name="server-outline"'));
     assert.ok(at('<EnvironmentChip env={environment} />') > at('Environment\n'));
     assert.ok(at('chevron-forward') > at('<EnvironmentChip'));
-    assert.deepEqual(env.ENVIRONMENT_CHIP_LABELS, { PROD: 'PRODUCTION', UAT: 'UAT' });
+    assert.deepEqual(env.ENVIRONMENT_CHIP_LABELS, { PROD: 'PRODUCTION', UAT: 'STAGING' });
   });
 
   test('no version line under the card: the version is on the Profile screen (the Settings row)', () => {

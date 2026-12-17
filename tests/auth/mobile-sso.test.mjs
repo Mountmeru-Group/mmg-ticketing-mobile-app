@@ -29,7 +29,7 @@ const FAKE = {
   code: 'fake-authorization-code',
   token: 'fake-session-token-0001',
 };
-const UAT_API = 'https://uat-servicedesk.mountmerugroup.com/api/v1';
+const UAT_API = 'https://staging-servicedesk.mountmerugroup.com/api/v1';
 const KEYS = { token: 'mmg.session.token', issuedAt: 'mmg.session.issuedAt', user: 'mmg.session.user' };
 
 /** The backend's confirmed 200 body (02 §7.5): same fields, types, role and expiresAt; identifying values are fakes. */
